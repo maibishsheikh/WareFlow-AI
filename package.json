@@ -1,0 +1,16 @@
+{
+  "name": "wareflow-hackathon-mvp",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Hackathon-level warehouse inventory management and dispatch automation MVP using MERN plus a Python optimization service.",
+  "scripts": {
+    "install:all": "npm install --prefix server && npm install --prefix client",
+    "dev": "concurrently -n API,WEB,AI -c green,cyan,magenta \"npm run dev --prefix server\" \"npm run dev --prefix client\" \"python -m uvicorn python_service.main:app --reload --port 8000\"",
+    "dev:api": "npm run dev --prefix server",
+    "dev:web": "npm run dev --prefix client",
+    "dev:ai": "python -m uvicorn python_service.main:app --reload --port 8000"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
