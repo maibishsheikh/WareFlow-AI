@@ -1,12 +1,13 @@
 import React from 'react';
 import { TrendingUp, TrendingDown } from 'lucide-react';
+import { StockStatus } from '../types';
 
 interface IndustrialKPICardProps {
   title: string;
   value: string | number;
   unit?: string;
   trend?: number;
-  status?: 'optimal' | 'warning' | 'danger';
+  status?: StockStatus;
   icon?: React.ReactNode;
   sparkline?: number[];
   aiInsight?: string;
@@ -22,89 +23,74 @@ export default function IndustrialKPICard({
   sparkline,
   aiInsight,
 }: IndustrialKPICardProps) {
-  const statusColors = {
-    optimal: 'rgba(16, 185, 129, 0.1)',
-    warning: 'rgba(245, 158, 11, 0.1)',
-    danger: 'rgba(239, 68, 68, 0.1)',
+  const statusStyles: Record<StockStatus, { bg: string; text: string; border: string; glow: string }> = {
+    optimal: {
+      bg: 'bg-emerald-500/10',
+      text: 'text-emerald-400',
+      border: 'border-emerald-500/30',
+      glow: 'group-hover:border-emerald-400/60',
+    },
+    warning: {
+      bg: 'bg-amber-500/10',
+      text: 'text-amber-400',
+      border: 'border-amber-500/30',
+      glow: 'group-hover:border-amber-400/60',
+    },
+    danger: {
+      bg: 'bg-red-500/10',
+      text: 'text-red-400',
+      border: 'border-red-500/30',
+      glow: 'group-hover:border-red-400/60',
+    },
   };
 
-  const statusTextColors = {
-    optimal: '#10b981',
-    warning: '#f59e0b',
-    danger: '#ef4444',
-  };
-
-  const statusBorderColors = {
-    optimal: 'rgba(16, 185, 129, 0.3)',
-    warning: 'rgba(245, 158, 11, 0.3)',
-    danger: 'rgba(239, 68, 68, 0.3)',
-  };
+  const currentStyle = statusStyles[status] || statusStyles.optimal;
 
   return (
     <div
-      className="glass-panel p-6 rounded-lg group cursor-pointer relative overflow-hidden"
-      style={{
-        background: 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)',
-        border: `1px solid ${statusBorderColors[status]}`,
-      }}
+      tabIndex={0}
+      role="region"
+      aria-label={`${title}: ${value} ${unit || ''}`}
+      className={`glass-panel p-5 rounded-xl group cursor-pointer relative overflow-hidden transition-all duration-300 border ${currentStyle.border} ${currentStyle.glow} hover:shadow-lg focus-visible:ring-2 focus-visible:ring-blue-400`}
     >
-      {/* Animated background glow */}
-      <div
-        className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-        style={{
-          background: `radial-gradient(circle at top right, ${statusColors[status]}, transparent)`,
-        }}
-      />
-
       <div className="relative z-10">
         {/* Header with icon and title */}
-        <div className="flex items-start justify-between mb-4">
+        <div className="flex items-start justify-between mb-3">
           <div className="flex-1">
-            <p className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-1">
+            <p className="text-[11px] font-mono font-bold uppercase tracking-widest text-gray-400 mb-1">
               {title}
             </p>
           </div>
           {icon && (
-            <div
-              className="p-2 rounded-lg"
-              style={{
-                backgroundColor: statusColors[status],
-                color: statusTextColors[status],
-              }}
-            >
+            <div className={`p-2 rounded-lg ${currentStyle.bg} ${currentStyle.text}`}>
               {icon}
             </div>
           )}
         </div>
 
         {/* Main value */}
-        <div className="mb-4">
+        <div className="mb-3">
           <div className="flex items-baseline gap-2">
-            <span
-              className="font-mono text-3xl font-bold"
-              style={{ color: '#dae2fd' }}
-            >
+            <span className="font-mono text-3xl font-extrabold text-white tracking-tight">
               {value}
             </span>
-            {unit && (
-              <span className="text-sm text-gray-400 font-mono">{unit}</span>
-            )}
+            {unit && <span className="text-xs text-gray-400 font-mono font-medium">{unit}</span>}
           </div>
 
           {/* Trend indicator */}
           {trend !== undefined && (
-            <div className="flex items-center gap-1 mt-2">
-              {trend > 0 ? (
+            <div className="flex items-center gap-1 mt-1.5">
+              {trend >= 0 ? (
                 <>
-                  <TrendingUp size={14} style={{ color: '#10b981' }} />
-                  <span className="text-xs font-mono text-green-400">
+                  <TrendingUp size={14} className="text-emerald-400" aria-hidden="true" />
+                  <span className="text-xs font-mono font-bold text-emerald-400">
                     +{trend}% vs yesterday
                   </span>
                 </>
               ) : (
                 <>
-                  <TrendingDown size={14} style={{ color: '#ef4444' }} />
-                  <span className="text-xs font-mono text-red-400">
+                  <TrendingDown size={14} className="text-red-400" aria-hidden="true" />
+                  <span className="text-xs font-mono font-bold text-red-400">
                     {trend}% vs yesterday
                   </span>
                 </>
@@ -114,55 +100,37 @@ export default function IndustrialKPICard({
         </div>
 
         {/* Sparkline chart */}
-        {sparkline && (
-          <div className="mb-4 h-8 flex items-end gap-1">
-            {sparkline.map((value, idx) => (
-              <div
-                key={idx}
-                className="flex-1 rounded-t transition-all duration-200 group-hover:opacity-80"
-                style={{
-                  height: `${(value / Math.max(...sparkline)) * 100}%`,
-                  backgroundColor: statusTextColors[status],
-                  opacity: 0.6,
-                  minHeight: '2px',
-                }}
-              />
-            ))}
+        {sparkline && sparkline.length > 0 && (
+          <div
+            className="mb-3 h-8 flex items-end gap-1"
+            aria-label={`Sparkline trend data points: ${sparkline.join(', ')}`}
+          >
+            {sparkline.map((val, idx) => {
+              const maxVal = Math.max(...sparkline, 1);
+              const heightPercent = (val / maxVal) * 100;
+              return (
+                <div
+                  key={idx}
+                  className={`flex-1 rounded-t transition-all duration-200 ${currentStyle.bg} hover:opacity-100`}
+                  style={{
+                    height: `${Math.max(10, heightPercent)}%`,
+                    backgroundColor: status === 'optimal' ? '#10b981' : status === 'warning' ? '#f59e0b' : '#ef4444',
+                    opacity: 0.65,
+                  }}
+                />
+              );
+            })}
           </div>
         )}
 
         {/* AI Insight */}
         {aiInsight && (
-          <div
-            className="text-xs p-2 rounded border"
-            style={{
-              backgroundColor: 'rgba(59, 130, 246, 0.1)',
-              borderColor: 'rgba(59, 130, 246, 0.3)',
-              color: '#adc6ff',
-            }}
-          >
-            💡 {aiInsight}
+          <div className="text-xs p-2 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-300 font-sans flex items-start gap-1.5">
+            <span className="shrink-0" aria-hidden="true">💡</span>
+            <span>{aiInsight}</span>
           </div>
         )}
       </div>
-
-      {/* Animated border on hover */}
-      <style>{`
-        @keyframes borderGlow {
-          0%, 100% {
-            border-color: ${statusBorderColors[status]};
-            box-shadow: 0 0 0 0 ${statusColors[status]};
-          }
-          50% {
-            border-color: ${statusTextColors[status]};
-            box-shadow: 0 0 12px ${statusColors[status]};
-          }
-        }
-        
-        .glass-panel:hover {
-          animation: borderGlow 2s ease-in-out infinite;
-        }
-      `}</style>
     </div>
   );
 }

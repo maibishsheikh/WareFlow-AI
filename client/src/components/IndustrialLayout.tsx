@@ -4,8 +4,6 @@ import {
   Menu,
   X,
   Bell,
-  Settings,
-  HelpCircle,
   Search,
   Zap,
   Activity,
@@ -16,7 +14,6 @@ import {
   AlertTriangle,
   RotateCcw,
   ShieldCheck,
-  Terminal,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -40,8 +37,7 @@ export default function IndustrialLayout({ children }: IndustrialLayoutProps) {
           hour: '2-digit',
           minute: '2-digit',
           second: '2-digit',
-        }) +
-          ' UTC'
+        }) + ' UTC'
       );
     };
     updateClock();
@@ -49,12 +45,26 @@ export default function IndustrialLayout({ children }: IndustrialLayoutProps) {
     return () => clearInterval(interval);
   }, []);
 
+  // Keyboard shortcut listener for Ctrl+K search modal & Escape to close
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      } else if (e.key === 'Escape' && searchOpen) {
+        setSearchOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [searchOpen]);
+
   const navItems = [
-    { label: 'Command Center', href: '/', icon: <BarChart3 size={18} /> },
-    { label: 'Inventory Matrix', href: '/inventory', icon: <Package size={18} /> },
-    { label: 'Dispatch Engine', href: '/dispatch', icon: <Truck size={18} /> },
-    { label: 'Demand Forecasting', href: '/forecasting', icon: <Activity size={18} /> },
-    { label: 'Stockout Exceptions', href: '/risk', icon: <AlertTriangle size={18} />, badge: 3 },
+    { label: 'Command Center', href: '/', icon: <BarChart3 size={18} aria-hidden="true" /> },
+    { label: 'Inventory Matrix', href: '/inventory', icon: <Package size={18} aria-hidden="true" /> },
+    { label: 'Dispatch Engine', href: '/dispatch', icon: <Truck size={18} aria-hidden="true" /> },
+    { label: 'Demand Forecasting', href: '/forecasting', icon: <Activity size={18} aria-hidden="true" /> },
+    { label: 'Stockout Exceptions', href: '/risk', icon: <AlertTriangle size={18} aria-hidden="true" />, badge: 3 },
   ];
 
   const handleResetData = async () => {
@@ -72,20 +82,22 @@ export default function IndustrialLayout({ children }: IndustrialLayoutProps) {
   };
 
   return (
-    <div className="bg-[#0b1326] text-[#dae2fd] min-h-screen font-sans selection:bg-blue-500 selection:text-white flex flex-col">
-      {/* Top Navbar */}
+    <div className="bg-[#0b1326] text-[#dae2fd] min-h-screen font-sans flex flex-col">
+      {/* Top Header Navbar */}
       <header className="sticky top-0 z-50 h-16 bg-[#0b1326]/90 backdrop-blur-md border-b border-white/10 px-4 md:px-6 flex items-center justify-between">
         <div className="flex items-center gap-4">
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="md:hidden p-2 rounded-lg hover:bg-slate-800 text-gray-300"
+            aria-label={sidebarOpen ? 'Close Navigation Menu' : 'Open Navigation Menu'}
+            aria-expanded={sidebarOpen}
+            className="md:hidden p-2 rounded-lg hover:bg-slate-800 text-gray-300 transition-colors focus-visible:ring-2 focus-visible:ring-blue-400"
           >
             {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
 
-          <Link href="/" className="flex items-center gap-2.5 group">
+          <Link href="/" className="flex items-center gap-2.5 group focus-visible:outline-none">
             <div className="w-9 h-9 rounded-lg bg-blue-600/20 border border-blue-400/40 flex items-center justify-center text-blue-400 group-hover:scale-105 transition-all shadow-[0_0_15px_rgba(59,130,246,0.3)]">
-              <Cpu className="w-5 h-5 animate-pulse" />
+              <Cpu className="w-5 h-5 animate-pulse" aria-hidden="true" />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -103,14 +115,15 @@ export default function IndustrialLayout({ children }: IndustrialLayoutProps) {
           </Link>
         </div>
 
-        {/* Global Search Bar */}
+        {/* Global Quick Search Button */}
         <div className="hidden md:flex items-center flex-1 max-w-md mx-8">
           <button
             onClick={() => setSearchOpen(true)}
-            className="w-full flex items-center justify-between px-3.5 py-2 rounded-lg bg-[#0f172a] border border-white/10 hover:border-white/20 text-gray-400 text-xs font-mono transition-all"
+            aria-label="Open global SKU search modal (Ctrl + K)"
+            className="w-full flex items-center justify-between px-3.5 py-2 rounded-lg bg-[#0f172a] border border-white/10 hover:border-white/20 text-gray-400 text-xs font-mono transition-all focus-visible:ring-2 focus-visible:ring-blue-400"
           >
             <div className="flex items-center gap-2">
-              <Search className="w-4 h-4 text-gray-400" />
+              <Search className="w-4 h-4 text-gray-400" aria-hidden="true" />
               <span>Search SKU-1001, Truck TR-402, or action...</span>
             </div>
             <kbd className="px-1.5 py-0.5 text-[10px] bg-slate-800 border border-white/10 rounded text-gray-300">
@@ -121,36 +134,52 @@ export default function IndustrialLayout({ children }: IndustrialLayoutProps) {
 
         {/* Header Right Status & Controls */}
         <div className="flex items-center gap-3">
-          <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/80 border border-white/10 text-xs font-mono">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+          <div
+            role="status"
+            aria-label="System status telemetry"
+            className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/80 border border-white/10 text-xs font-mono"
+          >
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" aria-hidden="true" />
             <span className="text-gray-300 font-semibold">Engine Online</span>
-            <span className="text-gray-500">|</span>
+            <span className="text-gray-500" aria-hidden="true">|</span>
             <span className="text-blue-300">{currentTime}</span>
           </div>
 
           <button
             onClick={handleResetData}
             title="Reset system state to default demo dataset"
-            className="p-2 rounded-lg bg-slate-900 border border-white/10 text-gray-400 hover:text-white hover:border-white/20 transition-all text-xs font-mono flex items-center gap-1.5"
+            aria-label="Reset system state to default demo dataset"
+            className="p-2 sm:px-3 sm:py-2 rounded-lg bg-slate-900 border border-white/10 text-gray-400 hover:text-white hover:border-white/20 transition-all text-xs font-mono flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-blue-400"
           >
-            <RotateCcw className="w-4 h-4" />
+            <RotateCcw className="w-4 h-4" aria-hidden="true" />
             <span className="hidden sm:inline">Reset Demo</span>
           </button>
 
           <button
             onClick={() => toast.info('System Notifications', { description: 'All 4 dispatch waves operating normally.' })}
-            className="p-2 rounded-lg bg-slate-900 border border-white/10 text-gray-400 hover:text-white hover:border-white/20 transition-all relative"
+            aria-label="View system notifications"
+            className="p-2 rounded-lg bg-slate-900 border border-white/10 text-gray-400 hover:text-white hover:border-white/20 transition-all relative focus-visible:ring-2 focus-visible:ring-blue-400"
           >
-            <Bell size={18} />
+            <Bell size={18} aria-hidden="true" />
             <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
           </button>
         </div>
       </header>
 
-      {/* Main App Layout Grid */}
+      {/* Main Layout Body */}
       <div className="flex flex-1 overflow-hidden">
+        {/* Mobile Navigation Backdrop */}
+        {sidebarOpen && (
+          <div
+            onClick={() => setSidebarOpen(false)}
+            className="fixed inset-0 z-30 bg-black/60 backdrop-blur-xs md:hidden"
+            aria-hidden="true"
+          />
+        )}
+
         {/* Sidebar Navigation */}
         <aside
+          aria-label="Sidebar Navigation"
           className={`fixed md:sticky top-16 left-0 z-40 h-[calc(100vh-64px)] w-64 bg-[#171f33] border-r border-white/10 flex flex-col justify-between transition-transform duration-300 ${
             sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
           }`}
@@ -163,7 +192,7 @@ export default function IndustrialLayout({ children }: IndustrialLayoutProps) {
                 <span className="text-blue-400 font-bold">ALPHA-NORTH</span>
               </div>
               <div className="flex items-center justify-between text-xs font-mono">
-                <span className="text-gray-400">PYTHON FASTAT:</span>
+                <span className="text-gray-400">PYTHON FASTAPI:</span>
                 <span className="text-emerald-400 font-bold">PORT 8000</span>
               </div>
               <div className="flex items-center justify-between text-xs font-mono">
@@ -173,7 +202,7 @@ export default function IndustrialLayout({ children }: IndustrialLayoutProps) {
             </div>
 
             {/* Nav Links */}
-            <nav className="space-y-1">
+            <nav aria-label="Main Navigation Menu" className="space-y-1">
               <div className="text-[10px] font-mono font-bold uppercase tracking-widest text-gray-400 px-3 mb-2">
                 Operations Menu
               </div>
@@ -184,7 +213,8 @@ export default function IndustrialLayout({ children }: IndustrialLayoutProps) {
                     key={item.href}
                     href={item.href}
                     onClick={() => setSidebarOpen(false)}
-                    className={`flex items-center justify-between px-3.5 py-3 rounded-xl transition-all font-mono text-xs font-bold uppercase tracking-wider ${
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`flex items-center justify-between px-3.5 py-3 rounded-xl transition-all font-mono text-xs font-bold uppercase tracking-wider focus-visible:ring-2 focus-visible:ring-blue-400 ${
                       isActive
                         ? 'bg-blue-600 text-white shadow-[0_0_20px_rgba(59,130,246,0.4)] border border-blue-400/50'
                         : 'text-gray-400 hover:text-white hover:bg-slate-800/60'
@@ -210,15 +240,15 @@ export default function IndustrialLayout({ children }: IndustrialLayoutProps) {
             <div className="flex items-center justify-between text-xs font-mono text-gray-400">
               <span>DB Sync Status:</span>
               <span className="text-emerald-400 flex items-center gap-1 font-bold">
-                <ShieldCheck className="w-3.5 h-3.5" /> In-Memory
+                <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" /> In-Memory
               </span>
             </div>
 
             <Link
               href="/"
-              className="w-full py-2.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-mono font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(59,130,246,0.3)]"
+              className="w-full py-2.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-mono font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(59,130,246,0.3)] focus-visible:ring-2 focus-visible:ring-blue-400"
             >
-              <Zap size={14} />
+              <Zap size={14} aria-hidden="true" />
               COMMAND CENTER
             </Link>
           </div>
@@ -232,21 +262,28 @@ export default function IndustrialLayout({ children }: IndustrialLayoutProps) {
 
       {/* Quick Search Modal */}
       {searchOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-start justify-center pt-20 px-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Global Search Modal"
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-start justify-center pt-20 px-4"
+        >
           <div className="w-full max-w-xl bg-slate-900 border border-white/20 rounded-xl overflow-hidden shadow-2xl">
             <div className="p-4 border-b border-white/10 flex items-center gap-3">
-              <Search className="w-5 h-5 text-blue-400" />
+              <Search className="w-5 h-5 text-blue-400" aria-hidden="true" />
               <input
                 type="text"
                 autoFocus
+                aria-label="Search query input"
                 placeholder="Search SKU, Warehouse Zone, Route, or Command..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-transparent outline-none text-white font-mono text-sm placeholder-gray-500"
+                className="w-full bg-transparent outline-none text-white font-mono text-sm placeholder-gray-500 focus-visible:ring-0"
               />
               <button
                 onClick={() => setSearchOpen(false)}
-                className="p-1 rounded hover:bg-slate-800 text-gray-400"
+                aria-label="Close search modal"
+                className="p-1 rounded hover:bg-slate-800 text-gray-400 hover:text-white"
               >
                 <X size={18} />
               </button>

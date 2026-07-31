@@ -1,76 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import IndustrialLayout from '@/components/IndustrialLayout';
-import { Truck, MapPin, Clock, Plus, Zap, AlertCircle, CheckCircle2, Shield, ArrowRight, Activity, Leaf } from 'lucide-react';
+import { Truck, Plus } from 'lucide-react';
 import { toast } from 'sonner';
-
-interface WaveItem {
-  id: string;
-  name: string;
-  routeName: string;
-  priority: 'urgent' | 'standard';
-  distanceKm: number;
-  etaMinutes: number;
-  capacityUnits: number;
-  allocatedUnits: number;
-  utilization: number;
-  truckId: string;
-  status: 'planned' | 'loading' | 'dispatched' | 'completed';
-  picks: Array<{ sku: string; name: string; qty: number }>;
-}
-
-const defaultWaves: WaveItem[] = [
-  {
-    id: 'WAVE-104',
-    name: 'Wave #104 (Express North Corridor)',
-    routeName: 'Route Alpha-North',
-    priority: 'urgent',
-    distanceKm: 142,
-    etaMinutes: 48,
-    capacityUnits: 400,
-    allocatedUnits: 376,
-    utilization: 94,
-    truckId: 'Truck TR-402 (Volvo FH16)',
-    status: 'loading',
-    picks: [
-      { sku: 'SKU-1001', name: 'Eco Solar Battery', qty: 210 },
-      { sku: 'SKU-1004', name: 'High Torque Servo', qty: 166 },
-    ],
-  },
-  {
-    id: 'WAVE-105',
-    name: 'Wave #105 (Metropolitan Metro Hub)',
-    routeName: 'Route Metro-East',
-    priority: 'standard',
-    distanceKm: 85,
-    etaMinutes: 32,
-    capacityUnits: 350,
-    allocatedUnits: 290,
-    utilization: 82,
-    truckId: 'Truck TR-109 (Mercedes Actros)',
-    status: 'planned',
-    picks: [
-      { sku: 'SKU-1003', name: 'Coolant Fluid 50L', qty: 140 },
-      { sku: 'SKU-1006', name: 'Lithium Storage Pack', qty: 150 },
-    ],
-  },
-  {
-    id: 'WAVE-106',
-    name: 'Wave #106 (Southern Regional Distribution)',
-    routeName: 'Route Delta-South',
-    priority: 'standard',
-    distanceKm: 210,
-    etaMinutes: 110,
-    capacityUnits: 500,
-    allocatedUnits: 440,
-    utilization: 88,
-    truckId: 'Truck TR-301 (Freightliner)',
-    status: 'dispatched',
-    picks: [
-      { sku: 'SKU-1005', name: 'Steel Enclosure 2U', qty: 240 },
-      { sku: 'SKU-1001', name: 'Eco Solar Battery', qty: 200 },
-    ],
-  },
-];
+import { WaveItem, WaveStatus } from '@/types';
+import { defaultWaves } from '@/data/mockData';
 
 export default function Dispatch() {
   const [waves, setWaves] = useState<WaveItem[]>(defaultWaves);
@@ -86,7 +19,7 @@ export default function Dispatch() {
       if (res.ok) {
         const data = await res.json();
         if (data?.shipments?.length > 0) {
-          const mapped: WaveItem[] = data.shipments.map((s: any, idx: number) => ({
+          const mapped: WaveItem[] = data.shipments.map((s: WaveItem, idx: number) => ({
             id: s.id || `WAVE-10${idx + 1}`,
             name: `Wave #${s.id || idx + 104} (${s.routeName || 'Standard Corridor'})`,
             routeName: s.routeName || 'Route Alpha',
@@ -109,7 +42,7 @@ export default function Dispatch() {
     }
   };
 
-  const handleStatusChange = async (id: string, newStatus: 'planned' | 'loading' | 'dispatched' | 'completed') => {
+  const handleStatusChange = async (id: string, newStatus: WaveStatus) => {
     try {
       await fetch(`/api/shipments/${id}/status`, {
         method: 'PATCH',
@@ -137,7 +70,7 @@ export default function Dispatch() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-white font-mono uppercase">
+          <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-mono uppercase">
             Route-Aware Dispatch Wave Planner
           </h1>
           <p className="text-xs text-gray-400 mt-1">
@@ -151,15 +84,16 @@ export default function Dispatch() {
               description: 'Clustered 18 pending orders into Wave #107 (Route West).',
             })
           }
-          className="px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-mono font-bold text-xs uppercase tracking-wider transition-all shadow-[0_0_20px_rgba(59,130,246,0.4)] flex items-center gap-2"
+          aria-label="Create optimized dispatch wave"
+          className="px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-mono font-bold text-xs uppercase tracking-wider transition-all shadow-[0_0_20px_rgba(59,130,246,0.4)] flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-blue-400"
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="w-4 h-4" aria-hidden="true" />
           Create Optimized Wave
         </button>
       </div>
 
       {/* Summary KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <div className="p-4 rounded-xl glass-panel border border-white/10">
           <span className="text-[10px] font-mono text-gray-400 font-bold uppercase">Active Waves Queue</span>
           <div className="text-2xl font-bold font-mono text-white mt-1">{waves.length} Waves</div>
@@ -206,8 +140,18 @@ export default function Dispatch() {
             return (
               <div
                 key={wave.id}
+                tabIndex={0}
+                role="button"
+                aria-pressed={isSelected}
+                aria-label={`Select dispatch wave ${wave.id}: ${wave.name}`}
                 onClick={() => setSelectedWave(wave)}
-                className={`p-5 rounded-xl border cursor-pointer transition-all duration-200 ${
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSelectedWave(wave);
+                  }
+                }}
+                className={`p-5 rounded-xl border cursor-pointer transition-all duration-200 focus-visible:ring-2 focus-visible:ring-blue-400 ${
                   isSelected
                     ? 'bg-blue-950/30 border-blue-400 shadow-[0_0_20px_rgba(59,130,246,0.2)]'
                     : 'bg-slate-900/60 border-white/10 hover:border-white/20'
@@ -228,7 +172,7 @@ export default function Dispatch() {
                       </span>
                     </div>
                     <p className="text-xs font-mono text-gray-400 mt-1 flex items-center gap-2">
-                      <Truck className="w-3.5 h-3.5 text-blue-400" />
+                      <Truck className="w-3.5 h-3.5 text-blue-400" aria-hidden="true" />
                       {wave.truckId} • {wave.distanceKm} km
                     </p>
                   </div>
@@ -326,11 +270,12 @@ export default function Dispatch() {
 
               {/* Status Action Buttons */}
               <div className="pt-2 space-y-2">
-                <label className="text-[10px] font-mono text-gray-400 uppercase font-bold">Update Dispatch Stage</label>
+                <span className="text-[10px] font-mono text-gray-400 uppercase font-bold block">Update Dispatch Stage</span>
                 <div className="grid grid-cols-3 gap-2 font-mono text-xs">
                   <button
                     onClick={() => handleStatusChange(selectedWave.id, 'loading')}
-                    className={`py-2 rounded border font-bold ${
+                    aria-label="Set stage to Loading"
+                    className={`py-2 rounded border font-bold transition-all focus-visible:ring-2 focus-visible:ring-blue-400 ${
                       selectedWave.status === 'loading'
                         ? 'bg-amber-500 text-black border-amber-400'
                         : 'bg-slate-800 text-gray-300 border-white/10 hover:bg-slate-700'
@@ -340,7 +285,8 @@ export default function Dispatch() {
                   </button>
                   <button
                     onClick={() => handleStatusChange(selectedWave.id, 'dispatched')}
-                    className={`py-2 rounded border font-bold ${
+                    aria-label="Set stage to Dispatched"
+                    className={`py-2 rounded border font-bold transition-all focus-visible:ring-2 focus-visible:ring-blue-400 ${
                       selectedWave.status === 'dispatched'
                         ? 'bg-emerald-500 text-black border-emerald-400'
                         : 'bg-slate-800 text-gray-300 border-white/10 hover:bg-slate-700'
@@ -350,7 +296,8 @@ export default function Dispatch() {
                   </button>
                   <button
                     onClick={() => handleStatusChange(selectedWave.id, 'completed')}
-                    className={`py-2 rounded border font-bold ${
+                    aria-label="Set stage to Completed"
+                    className={`py-2 rounded border font-bold transition-all focus-visible:ring-2 focus-visible:ring-blue-400 ${
                       selectedWave.status === 'completed'
                         ? 'bg-blue-500 text-black border-blue-400'
                         : 'bg-slate-800 text-gray-300 border-white/10 hover:bg-slate-700'
@@ -369,9 +316,10 @@ export default function Dispatch() {
                 description: `Truck ${selectedWave.truckId} cleared for route departure.`,
               })
             }
-            className="w-full mt-4 py-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-mono font-bold text-xs uppercase tracking-wider transition-all shadow-[0_0_20px_rgba(16,185,129,0.4)] flex items-center justify-center gap-2"
+            aria-label={`Launch dispatch wave truck ${selectedWave.truckId}`}
+            className="w-full mt-4 py-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-mono font-bold text-xs uppercase tracking-wider transition-all shadow-[0_0_20px_rgba(16,185,129,0.4)] flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-blue-400"
           >
-            <Truck className="w-4 h-4" />
+            <Truck className="w-4 h-4" aria-hidden="true" />
             LAUNCH DISPATCH WAVE TRUCK
           </button>
         </div>

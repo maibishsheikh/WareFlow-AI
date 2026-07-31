@@ -1,4 +1,4 @@
-import { Clock, Truck, Package, MapPin } from 'lucide-react';
+import { Truck, Package, MapPin } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface DispatchWaveCardProps {

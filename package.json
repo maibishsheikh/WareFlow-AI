@@ -8,7 +8,11 @@
     "dev": "concurrently -n API,WEB,AI -c green,cyan,magenta \"npm run dev --prefix server\" \"npm run dev --prefix client\" \"python -m uvicorn python_service.main:app --reload --port 8000\"",
     "dev:api": "npm run dev --prefix server",
     "dev:web": "npm run dev --prefix client",
-    "dev:ai": "python -m uvicorn python_service.main:app --reload --port 8000"
+    "dev:ai": "python -m uvicorn python_service.main:app --reload --port 8000",
+    "check": "npm run check --prefix client && npm run check --prefix server",
+    "lint": "npm run lint --prefix client && npm run lint --prefix server",
+    "test": "npm run test --prefix client && npm run test --prefix server",
+    "build": "npm run build --prefix client"
   },
   "devDependencies": {
     "concurrently": "^8.2.2"

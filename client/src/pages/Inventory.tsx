@@ -1,102 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import IndustrialLayout from '@/components/IndustrialLayout';
-import { Search, Filter, Download, Plus, AlertTriangle, ShieldCheck, RefreshCw, Layers, Edit, ArrowUpRight } from 'lucide-react';
+import { Search, Filter, Download, X } from 'lucide-react';
 import { toast } from 'sonner';
-
-interface SKUItem {
-  sku: string;
-  name: string;
-  category: string;
-  zone: string;
-  stock: number;
-  capacity: number;
-  reorderPoint: number;
-  safetyStock: number;
-  unitPrice: number;
-  supplier: string;
-  status: 'optimal' | 'warning' | 'danger';
-}
-
-const defaultSKUs: SKUItem[] = [
-  {
-    sku: 'SKU-1001',
-    name: 'Eco Solar Battery Module 48V',
-    category: 'Renewables',
-    zone: 'Zone A',
-    stock: 420,
-    capacity: 600,
-    reorderPoint: 150,
-    safetyStock: 80,
-    unitPrice: 340.0,
-    supplier: 'SolarTech Supply Co.',
-    status: 'optimal',
-  },
-  {
-    sku: 'SKU-1002',
-    name: 'HVAC Smart Controller Module',
-    category: 'Electronics',
-    zone: 'Zone C',
-    stock: 45,
-    capacity: 400,
-    reorderPoint: 120,
-    safetyStock: 50,
-    unitPrice: 185.5,
-    supplier: 'ElectroControl Inc.',
-    status: 'danger',
-  },
-  {
-    sku: 'SKU-1003',
-    name: 'Industrial Coolant Fluid (50L)',
-    category: 'Chemicals',
-    zone: 'Zone B',
-    stock: 92,
-    capacity: 250,
-    reorderPoint: 100,
-    safetyStock: 40,
-    unitPrice: 89.0,
-    supplier: 'ChemWorks Global',
-    status: 'warning',
-  },
-  {
-    sku: 'SKU-1004',
-    name: 'High Torque Servo Actuator',
-    category: 'Robotics',
-    zone: 'Zone A',
-    stock: 310,
-    capacity: 500,
-    reorderPoint: 90,
-    safetyStock: 40,
-    unitPrice: 420.0,
-    supplier: 'RoboMotion Systems',
-    status: 'optimal',
-  },
-  {
-    sku: 'SKU-1005',
-    name: 'Heavy Duty Steel Enclosure 2U',
-    category: 'Enclosures',
-    zone: 'Zone D',
-    stock: 18,
-    capacity: 300,
-    reorderPoint: 60,
-    safetyStock: 30,
-    unitPrice: 145.0,
-    supplier: 'Apex Fabrication',
-    status: 'danger',
-  },
-  {
-    sku: 'SKU-1006',
-    name: 'Lithium Storage Pack 120Ah',
-    category: 'Renewables',
-    zone: 'Zone A',
-    stock: 280,
-    capacity: 450,
-    reorderPoint: 110,
-    safetyStock: 60,
-    unitPrice: 680.0,
-    supplier: 'SolarTech Supply Co.',
-    status: 'optimal',
-  },
-];
+import { SKUItem } from '@/types';
+import { defaultSKUs } from '@/data/mockData';
 
 export default function Inventory() {
   const [skus, setSkus] = useState<SKUItem[]>(defaultSKUs);
@@ -116,7 +23,7 @@ export default function Inventory() {
       if (res.ok) {
         const data = await res.json();
         if (data?.inventory?.length > 0) {
-          const mapped: SKUItem[] = data.inventory.map((item: any) => ({
+          const mapped: SKUItem[] = data.inventory.map((item: SKUItem) => ({
             sku: item.sku,
             name: item.name,
             category: item.category || 'General',
@@ -146,7 +53,7 @@ export default function Inventory() {
     if (!adjustModalSku) return;
 
     try {
-      const res = await fetch(`/api/inventory/${adjustModalSku.sku}/adjust`, {
+      await fetch(`/api/inventory/${adjustModalSku.sku}/adjust`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ delta: adjustDelta, reason: adjustReason }),
@@ -174,8 +81,9 @@ export default function Inventory() {
           return item;
         })
       );
-    } catch (err: any) {
-      toast.error('Adjustment Failed', { description: err?.message });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unknown error';
+      toast.error('Adjustment Failed', { description: msg });
     } finally {
       setAdjustModalSku(null);
     }
@@ -197,7 +105,7 @@ export default function Inventory() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-white font-mono uppercase">
+          <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white font-mono uppercase">
             SKU Inventory Matrix & Safety Stock Intelligence
           </h1>
           <p className="text-xs text-gray-400 mt-1">
@@ -217,16 +125,17 @@ export default function Inventory() {
               a.click();
               toast.success('Inventory Audit Exported');
             }}
-            className="px-4 py-2 rounded-lg bg-slate-900 border border-white/10 hover:border-white/20 text-gray-300 text-xs font-mono font-bold uppercase flex items-center gap-2 transition-all"
+            aria-label="Export inventory audit as JSON file"
+            className="px-4 py-2 rounded-lg bg-slate-900 border border-white/10 hover:border-white/20 text-gray-300 text-xs font-mono font-bold uppercase flex items-center gap-2 transition-all focus-visible:ring-2 focus-visible:ring-blue-400"
           >
-            <Download className="w-4 h-4 text-blue-400" />
+            <Download className="w-4 h-4 text-blue-400" aria-hidden="true" />
             Export Audit
           </button>
         </div>
       </div>
 
       {/* Summary KPI Badges */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <div className="p-4 rounded-xl glass-panel border border-white/10">
           <span className="text-[10px] font-mono text-gray-400 font-bold uppercase">Total SKUs Monitored</span>
           <div className="text-2xl font-bold font-mono text-white mt-1">{skus.length} Items</div>
@@ -261,22 +170,24 @@ export default function Inventory() {
       {/* Filter and Search Bar */}
       <div className="p-4 rounded-xl glass-panel border border-white/10 mb-6 flex flex-col md:flex-row gap-4 justify-between items-center">
         <div className="w-full md:w-96 relative">
-          <Search className="w-4 h-4 text-gray-400 absolute left-3 top-3" />
+          <Search className="w-4 h-4 text-gray-400 absolute left-3 top-3" aria-hidden="true" />
           <input
             type="text"
+            aria-label="Filter SKUs by code, name, or supplier"
             placeholder="Filter SKU-1001, Name, Supplier..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 rounded-lg bg-slate-900 border border-white/10 text-white font-mono text-xs outline-none focus:border-blue-400 placeholder-gray-500"
+            className="w-full pl-9 pr-4 py-2 rounded-lg bg-slate-900 border border-white/10 text-white font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-blue-400 placeholder-gray-500"
           />
         </div>
 
         <div className="flex items-center gap-3 w-full md:w-auto font-mono text-xs">
-          <Filter className="w-4 h-4 text-gray-400" />
+          <Filter className="w-4 h-4 text-gray-400" aria-hidden="true" />
           <select
+            aria-label="Filter SKUs by category"
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            className="px-3 py-2 rounded-lg bg-slate-900 border border-white/10 text-gray-300 outline-none focus:border-blue-400 cursor-pointer"
+            className="px-3 py-2 rounded-lg bg-slate-900 border border-white/10 text-gray-300 outline-none focus-visible:ring-2 focus-visible:ring-blue-400 cursor-pointer"
           >
             <option value="all">All Categories</option>
             {categories.map((cat) => (
@@ -290,18 +201,18 @@ export default function Inventory() {
 
       {/* High-Density SKU Data Table */}
       <div className="glass-panel rounded-xl border border-white/10 overflow-hidden mb-8">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left font-mono text-xs">
+        <div className="overflow-x-auto thin-scrollbar">
+          <table className="w-full text-left font-mono text-xs min-w-[700px]" aria-label="SKU Inventory Table">
             <thead className="bg-[#0f172a] text-gray-400 uppercase tracking-widest border-b border-white/10">
               <tr>
-                <th className="p-4">SKU Code</th>
-                <th className="p-4">Item Name</th>
-                <th className="p-4">Zone</th>
-                <th className="p-4">Stock Level</th>
-                <th className="p-4">Reorder Pt</th>
-                <th className="p-4">Safety Stock</th>
-                <th className="p-4">Status</th>
-                <th className="p-4 text-right">Actions</th>
+                <th className="p-4" scope="col">SKU Code</th>
+                <th className="p-4" scope="col">Item Name</th>
+                <th className="p-4" scope="col">Zone</th>
+                <th className="p-4" scope="col">Stock Level</th>
+                <th className="p-4" scope="col">Reorder Pt</th>
+                <th className="p-4" scope="col">Safety Stock</th>
+                <th className="p-4" scope="col">Status</th>
+                <th className="p-4 text-right" scope="col">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
@@ -350,7 +261,8 @@ export default function Inventory() {
                   <td className="p-4 text-right space-x-2">
                     <button
                       onClick={() => setAdjustModalSku(item)}
-                      className="px-2.5 py-1 rounded bg-blue-600/20 hover:bg-blue-600/40 text-blue-300 border border-blue-500/30 font-bold transition-all"
+                      aria-label={`Adjust stock level for ${item.sku}`}
+                      className="px-2.5 py-1 rounded bg-blue-600/20 hover:bg-blue-600/40 text-blue-300 border border-blue-500/30 font-bold transition-all focus-visible:ring-2 focus-visible:ring-blue-400"
                     >
                       Adjust
                     </button>
@@ -361,7 +273,8 @@ export default function Inventory() {
                             description: `Sent PO for 200 units to ${item.supplier}.`,
                           })
                         }
-                        className="px-2.5 py-1 rounded bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/30 font-bold transition-all"
+                        aria-label={`Create Purchase Order for ${item.sku}`}
+                        className="px-2.5 py-1 rounded bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/30 font-bold transition-all focus-visible:ring-2 focus-visible:ring-blue-400"
                       >
                         Create PO
                       </button>
@@ -376,14 +289,23 @@ export default function Inventory() {
 
       {/* Stock Adjustment Modal */}
       {adjustModalSku && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-slate-900 border border-white/20 rounded-xl p-6 space-y-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Stock Adjustment for ${adjustModalSku.sku}`}
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div className="w-full max-w-md bg-slate-900 border border-white/20 rounded-xl p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
               <h3 className="text-base font-bold text-white font-mono uppercase">
                 Stock Adjustment: {adjustModalSku.sku}
               </h3>
-              <button onClick={() => setAdjustModalSku(null)} className="text-gray-400 hover:text-white">
-                ✕
+              <button
+                onClick={() => setAdjustModalSku(null)}
+                aria-label="Close modal"
+                className="text-gray-400 hover:text-white p-1"
+              >
+                <X size={18} />
               </button>
             </div>
 
@@ -392,21 +314,23 @@ export default function Inventory() {
             </p>
 
             <div className="space-y-2">
-              <label className="text-xs font-mono text-gray-400">Stock Delta (+/- Units)</label>
+              <label htmlFor="adjustDeltaInput" className="text-xs font-mono text-gray-400">Stock Delta (+/- Units)</label>
               <input
+                id="adjustDeltaInput"
                 type="number"
                 value={adjustDelta}
                 onChange={(e) => setAdjustDelta(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded bg-black/40 border border-white/10 text-white font-mono text-sm outline-none focus:border-blue-400"
+                className="w-full px-3 py-2 rounded bg-black/40 border border-white/10 text-white font-mono text-sm outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
               />
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-mono text-gray-400">Reason Tag</label>
+              <label htmlFor="adjustReasonSelect" className="text-xs font-mono text-gray-400">Reason Tag</label>
               <select
+                id="adjustReasonSelect"
                 value={adjustReason}
                 onChange={(e) => setAdjustReason(e.target.value)}
-                className="w-full px-3 py-2 rounded bg-black/40 border border-white/10 text-gray-200 font-mono text-xs outline-none focus:border-blue-400"
+                className="w-full px-3 py-2 rounded bg-black/40 border border-white/10 text-gray-200 font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
               >
                 <option value="Cycle Count Correction">Cycle Count Correction</option>
                 <option value="Damaged Goods Receipt">Damaged Goods Receipt</option>
@@ -418,13 +342,13 @@ export default function Inventory() {
             <div className="flex items-center justify-end gap-3 pt-3">
               <button
                 onClick={() => setAdjustModalSku(null)}
-                className="px-4 py-2 rounded bg-slate-800 text-gray-300 font-mono text-xs"
+                className="px-4 py-2 rounded bg-slate-800 text-gray-300 font-mono text-xs hover:bg-slate-700 transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={handleAdjustStock}
-                className="px-5 py-2 rounded bg-blue-600 hover:bg-blue-500 text-white font-mono font-bold text-xs uppercase transition-all shadow-[0_0_15px_rgba(59,130,246,0.5)]"
+                className="px-5 py-2 rounded bg-blue-600 hover:bg-blue-500 text-white font-mono font-bold text-xs uppercase transition-all shadow-[0_0_15px_rgba(59,130,246,0.5)] focus-visible:ring-2 focus-visible:ring-blue-400"
               >
                 Confirm Stock Adjustment
               </button>

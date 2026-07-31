@@ -1,0 +1,68 @@
+name: WareFlow AI CI Pipeline
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  frontend-and-backend:
+    name: Node.js Lint, Typecheck, Test & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install Root Dependencies
+        run: npm ci
+
+      - name: Install Client & Server Dependencies
+        run: |
+          npm ci --prefix client
+          npm ci --prefix server
+
+      - name: TypeScript Check (Client)
+        run: npm run check --prefix client
+
+      - name: Node.js Syntax Check (Server)
+        run: npm run check --prefix server
+
+      - name: ESLint Code Quality Checks
+        run: |
+          npm run lint --prefix client
+          npm run lint --prefix server
+
+      - name: Frontend Vitest Unit & Integration Tests (Coverage)
+        run: npm run test:coverage --prefix client
+
+      - name: Server Express API Tests
+        run: npm run test --prefix server
+
+      - name: Build Production Client Bundle
+        run: npm run build --prefix client
+
+  python-tests:
+    name: Python AI Optimizer Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Python Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r python_service/requirements.txt
+          pip install pytest httpx
+
+      - name: Run Pytest Test Suite
+        run: pytest python_service/test_main.py

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Package, Truck, Activity, Cpu, AlertTriangle, ShieldCheck, Thermometer, ArrowRight } from 'lucide-react';
+import { Package, Truck, Activity, Cpu, ShieldCheck, Thermometer, ArrowRight } from 'lucide-react';
 
 interface ZoneData {
   id: string;
@@ -76,7 +76,10 @@ export default function WarehouseFloorMap() {
   const [hoveredZone, setHoveredZone] = useState<string | null>(null);
 
   return (
-    <div className="glass-panel p-5 rounded-xl border border-white/10 relative overflow-hidden bg-gradient-to-br from-[#131b2e] to-[#0b1326]">
+    <section
+      aria-label="Warehouse floor map and zone inspector"
+      className="glass-panel p-5 rounded-xl border border-white/10 relative overflow-hidden bg-gradient-to-br from-[#131b2e] to-[#0b1326]"
+    >
       {/* Top Bar Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 mb-5 pb-4 border-b border-white/10">
         <div>
@@ -125,9 +128,11 @@ export default function WarehouseFloorMap() {
               <Truck className="w-4 h-4 text-blue-400" />
               NORTH RECEIVING & DISPATCH DOCKS (BAY 01 - 06)
             </div>
-            <div className="grid grid-cols-6 gap-2">
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2" role="list" aria-label="Loading dock bays">
               {dockDoors.map((dock) => (
                 <div
+                  role="listitem"
+                  aria-label={`${dock.name}: ${dock.status}, ${dock.truck}`}
                   key={dock.id}
                   className={`p-2 rounded border text-center transition-all ${
                     dock.status === 'LOADING'
@@ -161,7 +166,7 @@ export default function WarehouseFloorMap() {
           </div>
 
           {/* Zones SVG Interactive Layout */}
-          <div className="grid grid-cols-2 gap-4 my-2 relative z-10">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-2 relative z-10" role="listbox" aria-label="Warehouse zones">
             {zones.map((zone) => {
               const isSelected = selectedZone.id === zone.id;
               const isHovered = hoveredZone === zone.id;
@@ -169,10 +174,15 @@ export default function WarehouseFloorMap() {
               return (
                 <div
                   key={zone.id}
+                  role="option"
+                  aria-selected={isSelected}
+                  aria-label={`${zone.name}, ${zone.occupancy}% occupied, ${zone.agvCount} AGVs active`}
+                  tabIndex={0}
                   onClick={() => setSelectedZone(zone)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedZone(zone); } }}
                   onMouseEnter={() => setHoveredZone(zone.id)}
                   onMouseLeave={() => setHoveredZone(null)}
-                  className={`p-4 rounded-xl border cursor-pointer transition-all duration-200 relative group overflow-hidden ${
+                  className={`p-4 rounded-xl border cursor-pointer transition-all duration-200 relative group overflow-hidden focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:outline-none ${
                     isSelected
                       ? 'bg-blue-900/25 border-blue-400 shadow-[0_0_20px_rgba(59,130,246,0.25)]'
                       : isHovered
@@ -316,12 +326,12 @@ export default function WarehouseFloorMap() {
             </div>
           </div>
 
-          <button className="w-full mt-4 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-mono font-bold text-xs uppercase tracking-wider transition-all shadow-[0_0_15px_rgba(59,130,246,0.4)] flex items-center justify-center gap-2">
+          <button aria-label="Rebalance zone slotting for selected zone" className="w-full mt-4 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-mono font-bold text-xs uppercase tracking-wider transition-all shadow-[0_0_15px_rgba(59,130,246,0.4)] flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:outline-none">
             <Activity className="w-4 h-4" />
             REBALANCING ZONE SLOTTING
           </button>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

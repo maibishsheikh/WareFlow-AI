@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sliders, Zap, RotateCcw, AlertCircle, CheckCircle2, Leaf, Shield, Clock, TrendingUp } from 'lucide-react';
+import { Sliders, Zap, RotateCcw, CheckCircle2, Leaf, Shield, Clock, TrendingUp } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface ScenarioControlPanelProps {
