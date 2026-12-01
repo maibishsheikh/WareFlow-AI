@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: wareflow-ai
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PYTHON_OPTIMIZER_URL
+        value: http://127.0.0.1:8000
+      - key: MONGO_URI
+        sync: false

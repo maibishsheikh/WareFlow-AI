@@ -1,0 +1,10 @@
+node_modules
+client/node_modules
+server/node_modules
+client/dist
+.git
+.env
+__pycache__
+python_service/__pycache__
+*.pyc
+.DS_Store

@@ -12,7 +12,9 @@
     "check": "npm run check --prefix client && npm run check --prefix server",
     "lint": "npm run lint --prefix client && npm run lint --prefix server",
     "test": "npm run test --prefix client && npm run test --prefix server",
-    "build": "npm run build --prefix client"
+    "build": "npm run build --prefix client",
+    "build:all": "npm ci --prefix client && npm ci --prefix server && npm run build --prefix client",
+    "start": "node server/src/index.js"
   },
   "devDependencies": {
     "concurrently": "^8.2.2"

@@ -152,3 +152,17 @@ For deep technical dives, refer to the documentation files in `docs/`:
 - [Architecture & Data Flows](file:///c:/Users/HP/Documents/Myprojects/Warehouse/docs/ARCHITECTURE.md)
 - [Component Specifications](file:///c:/Users/HP/Documents/Myprojects/Warehouse/docs/COMPONENTS.md)
 - [API Contracts & Endpoints](file:///c:/Users/HP/Documents/Myprojects/Warehouse/docs/API.md)
+
+---
+
+## 🌐 Free Portfolio Deployment
+
+This repository includes a unified multi-stage [Dockerfile](Dockerfile) and [render.yaml](render.yaml) Blueprint that runs the built React SPA, Node.js/Express + Socket.IO API, and Python FastAPI AI optimizer in a single container using the built-in seeded demo store (no external database or paid plan required).
+
+- **1-Click Deploy to Render (Free Tier)**:
+  https://render.com/deploy?repo=https://github.com/maibishsheikh/WareFlow-AI
+- **Run Unified Production Container Locally**:
+  ```bash
+  docker build -t wareflow-ai .
+  docker run -p 7860:7860 wareflow-ai
+  ```
